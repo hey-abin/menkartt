@@ -16,6 +16,7 @@ export const PRODUCTS = {
       ['/media/p/cleaner-2.jpg', 'Cleaning glasses in the tank'],
     ],
     imageNote: 'Seller’s product photos. The before/after picture is the seller’s illustration, not a Menkartt test.',
+    video: { src: '/media/p/cleaner-video.mp4', poster: '/media/p/cleaner-video-poster.jpg', kicker: 'Watch · 14 seconds', note: 'A short slideshow made from the seller’s product photos. It is not footage of the machine cleaning real items.' },
     strip: ['One-key operation', 'For jewellery, glasses, watch straps', 'Oval tank fits chains and rings', 'Compact: 19 × 8 × 8 cm', 'Batteries not included'],
     problem: { kicker: 'The problem', h: 'Rings and chains get dull from <span class="grad">oil, sweat and dust</span>', points: ['<b>Dirt hides</b> in the links, settings and grooves', '<b>A brush</b> can’t reach every corner', '<b>Glasses, watch straps</b> and combs collect grime too'], bridge: 'An ultrasonic cleaner shakes dirt loose with tiny bubbles, <b>without scrubbing</b>.' },
     features: [
@@ -63,6 +64,7 @@ export const PRODUCTS = {
       ['/media/p/visor-4.jpg', 'Side view of the visor and holder'],
     ],
     imageNote: 'Seller’s product photos. Colour and print can vary slightly.',
+    video: { src: '/media/p/visor-video.mp4', poster: '/media/p/visor-video-poster.jpg', kicker: 'Watch · 14 seconds', note: 'A short slideshow made from the seller’s product photos. It is not footage of the holder on a moving bike.' },
     strip: ['Cute cat-ear visor', 'Shades the screen from glare', 'Adjustable phone clamp', 'Bracket for bike or scooter', 'Light PP plastic'],
     problem: { kicker: 'The problem', h: 'Maps are hard to read in <span class="grad">strong sun</span>', points: ['<b>Sun glare</b> washes out your phone screen', '<b>Squinting</b> at maps while riding is no fun', '<b>A plain holder</b> looks boring on your bike'], bridge: 'This holder has a <b>visor on top</b> that helps shade the screen. It is a shade, not a full rain cover.' },
     features: [
