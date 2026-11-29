@@ -56,6 +56,9 @@ export const config = {
   bundles: [
     { id: 'single', title: '1 Belt', subtitle: 'For you', qty: 1, prepaid: 399, cod: 449 },
     { id: 'duo', title: '2 Belts', subtitle: 'You + family', qty: 2, prepaid: 699, cod: 749, tag: 'Best value' },
+    // Other products (each has its own page at /p/<slug>; the belt page ignores bundles that have a `product`)
+    { id: 'cleaner1', product: 'jewellery-cleaner', title: 'Jewellery Cleaner', subtitle: '1 machine', qty: 1, prepaid: 399, cod: 449 },
+    { id: 'visor1', product: 'bike-phone-holder', title: 'Cat Visor Phone Holder', subtitle: '1 holder', qty: 1, prepaid: 499, cod: 549 },
   ],
   productName: 'Posture Corrector Belt',
   productSubtitle: 'Adjustable Shoulder & Back Support · Men & Women',

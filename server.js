@@ -597,7 +597,11 @@ app.get(['/', '/store'], (req, res) => {
   const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
   res.redirect(302, '/store' + q);
 });
-app.get(['/policies', '/review'], (req, res) => res.sendFile(path.join(ROOT, `public${req.path}.html`)));
+app.get(['/policies', '/review', '/product'], (req, res) => res.sendFile(path.join(ROOT, `public${req.path}.html`)));
+// extra product pages: /p/<slug> → the shared product template (on Vercel public/*.html is served by the CDN)
+const PRODUCT_SLUGS = new Set(['jewellery-cleaner', 'bike-phone-holder']);
+app.get('/p/:slug', (req, res) => (PRODUCT_SLUGS.has(req.params.slug) ? res.redirect(302, `/product?p=${req.params.slug}`) : res.redirect(302, '/store')));
+app.get('/p', (_req, res) => res.redirect(302, '/store'));
 // pretty link /pay/MK1004 → the static pay page (on Vercel, public/*.html is served by the CDN, not this function)
 app.get('/pay/:orderNo', (req, res) => res.redirect(302, `/pay?o=${encodeURIComponent(clean(req.params.orderNo, 20).toUpperCase())}`));
 app.use((req, res) => (req.path.startsWith('/api/') ? res.status(404).json({ error: 'Not found' }) : res.redirect(302, '/')));

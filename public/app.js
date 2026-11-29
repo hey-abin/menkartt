@@ -549,6 +549,7 @@ function orderDone(opts = {}) {
   track('page_view', { path: location.pathname });
   try { cfg = await (await fetch('/api/config')).json(); } catch { cfg = null; }
   if (!cfg) return;
+  cfg.bundles = cfg.bundles.filter((b) => !b.product);   // other products have their own pages (/p/<slug>)
   if (cfg.metaPixelId) loadPixel(cfg.metaPixelId);
   bundle = cfg.bundles[0];
   fillBusiness();
