@@ -50,8 +50,8 @@
 
 <header class="header" id="header">
   <div class="container header-in">
-    <a class="logo" href="/p" aria-label="Menkartt"><span class="logo-mark">M</span><span class="logo-word" data-brand>Menkartt</span></a>
-    <nav class="nav" aria-label="Sections"><a href="#how">How it works</a><a href="#details">Details</a><a href="#faq">FAQ</a></nav>
+    <a class="logo" href="/" aria-label="Menkartt"><span class="logo-mark">M</span><span class="logo-word" data-brand>Menkartt</span></a>
+    <nav class="nav" aria-label="Sections"><a href="#how">How it works</a><a href="#photos">Photos</a><a href="#faq">FAQ</a><a href="/">All products</a></nav>
     <button class="btn btn-buy btn-xs" data-buy>Buy Now</button>
   </div>
 </header>
@@ -113,7 +113,24 @@
     </div>
   </section>
 
-  <section class="section soft" id="wear">
+  <section class="section" id="video" hidden>
+    <div class="container">
+      <div class="sec-head"><p class="kicker" id="vid-kicker">Watch</p><h2>See it in action</h2></div>
+      <div class="watch">
+        <div class="watch-frame"><video id="pvideo" playsinline muted loop controls preload="metadata" width="720" height="1280"></video></div>
+        <p class="tiny muted center watch-note" id="vid-note"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section soft" id="photos">
+    <div class="container">
+      <div class="sec-head"><p class="kicker">Seller’s photos</p><h2>Take a closer look</h2></div>
+      <div class="v-carousel" id="vcar"></div>
+    </div>
+  </section>
+
+  <section class="section" id="wear">
     <div class="container">
       <div class="sec-head"><p class="kicker">Simple to use</p><h2>How to use it</h2></div>
       <ol class="steps" id="steps"></ol>
@@ -146,7 +163,7 @@
 <footer class="footer">
   <div class="container footer-in">
     <div>
-      <a class="logo" href="/p"><span class="logo-mark">M</span><span class="logo-word" data-brand>Menkartt</span></a>
+      <a class="logo" href="/"><span class="logo-mark">M</span><span class="logo-word" data-brand>Menkartt</span></a>
       <p class="muted small">Need help? Email <a href="#" data-email data-email-text></a><span data-wa-wrap hidden> · <a href="#" data-whatsapp>WhatsApp</a></span></p>
     </div>
     <nav class="footer-links">

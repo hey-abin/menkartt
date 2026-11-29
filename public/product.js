@@ -123,6 +123,14 @@ function fillContent() {
   $('#steps').innerHTML = P.steps.map(([b, t], i) => `<li><span class="s-num">${i + 1}</span><b>${esc(b)}</b><p>${esc(t)}</p></li>`).join('');
   const bi = ['#i-check', '#i-shield', '#i-wind', '#i-person', '#i-users', '#i-ruler'];
   $('#benefits').innerHTML = P.benefits.map(([b, t], i) => `<div class="benefit"><span class="b-ico"><svg class="ic" aria-hidden="true"><use href="${bi[i % 6]}"/></svg></span><b>${esc(b)}</b><p>${esc(t)}</p></div>`).join('');
+  // photo carousel + optional video, like the belt page
+  $('#vcar').innerHTML = P.images.map(([src, alt]) => `<figure class="v-card v-img"><img src="${src}" alt="${esc(alt)}" loading="lazy" width="1500" height="1500"><figcaption>${esc(alt)}</figcaption></figure>`).join('');
+  if (P.video) {
+    const v = $('#pvideo'); v.src = P.video.src; if (P.video.poster) v.poster = P.video.poster;
+    $('#vid-kicker').textContent = P.video.kicker || 'Watch'; $('#vid-note').textContent = P.video.note || '';
+    $('#video').hidden = false;
+    v.addEventListener('play', () => track('video_play', { where: 'page', product: slug }), { once: true });
+  }
   $('#faqs').innerHTML = P.faqs.map(([q, t]) => `<details><summary>${esc(q)}</summary><p>${t}</p></details>`).join('');
   $('#offer-cards').innerHTML = `<div class="o-card best"><img src="${P.images[0][0]}" alt="" loading="lazy" width="900" height="900"><div><h3>${esc(P.name)}</h3>
     <div class="o-price">₹${rupee(bestPrice(bundle))}${prepaidAvailable ? `<s>₹${rupee(bundle.cod)}</s>` : ''}</div>
@@ -421,5 +429,12 @@ function orderDone(opts = {}) {
   fillContent();
   $('#sheet-packs').innerHTML = sheetPackHTML(bundle);
   render(); initGallery(); initPageFX();
+  if (bundle.soon) {
+    // ordering is switched off until we hold stock (the server refuses these orders too)
+    $$('[data-buy]').forEach((el) => { el.disabled = true; el.classList.add('is-soon'); el.textContent = 'Launching soon'; });
+    $('#offer').insertAdjacentHTML('beforeend', `<p class="soon-note"><b>Launching soon.</b> We are not taking orders for this product yet. Email <a href="mailto:${esc(cfg.business.email)}?subject=${encodeURIComponent('Notify me: ' + P.name)}">${esc(cfg.business.email)}</a> and we’ll let you know when it is available.</p>`);
+    $$('.cta-note, .mini-trust').forEach((e) => (e.hidden = true));
+    $('#sticky').hidden = true;
+  }
   if (location.hash === '#buy') openSheet('link');
 })();

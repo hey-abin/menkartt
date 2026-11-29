@@ -447,3 +447,23 @@ legend .hi, .pay-top .hi { color: inherit; opacity: .8; }
 .cu-wa { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 10px 12px; font-size: 14px; color: #14532d; }
 .cu-offer { display: grid; gap: 4px; text-align: left; background: #fff7ed; border: 1px dashed #fb923c; border-radius: 12px; padding: 10px 12px; margin: 10px 0 4px; font-size: 14px; }
 .cu-offer span { color: #7c2d12; }
+
+/* ---- home page: product grid ---- */
+.home-hero { padding: 38px 0 44px; }
+.home-hero h1 { font-size: clamp(30px, 6vw, 52px); }
+.pgrid { display: grid; gap: 18px; grid-template-columns: 1fr; }
+@media (min-width: 700px) { .pgrid { grid-template-columns: repeat(3, 1fr); } }
+.pcard { position: relative; display: flex; flex-direction: column; background: #fff; border-radius: 22px; overflow: hidden; border: 1px solid #eef1f6; box-shadow: var(--shadow-sm); text-decoration: none; color: inherit; transition: transform .3s var(--ease), box-shadow .3s; }
+.pcard:hover { transform: translateY(-4px); box-shadow: var(--shadow); }
+.pcard img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #fff; }
+.pcard-body { padding: 16px 16px 18px; display: grid; gap: 6px; }
+.pcard h3 { margin: 0; font-size: 18px; line-height: 1.25; }
+.pcard p { margin: 0; color: var(--muted); font-size: 14px; }
+.pcard .pc-price { font-weight: 800; font-size: 20px; }
+.pcard .pc-price s { color: var(--muted); font-weight: 600; font-size: 14px; margin-left: 6px; }
+.pcard .btn { margin-top: 6px; }
+.pc-badge { position: absolute; left: 12px; top: 12px; background: var(--ink); color: #fff; font-weight: 800; font-size: 12px; padding: 6px 11px; border-radius: 99px; z-index: 1; }
+.pc-badge.soon { background: #f59e0b; color: #1b1300; }
+.btn.is-soon, .btn-buy.is-soon { background: #cbd5e1; color: #334155; box-shadow: none; cursor: not-allowed; }
+.soon-note { margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: #fff7e6; border: 1px solid #fde4a8; color: #7a5200; font-size: 14px; }
+.soon-note a { color: inherit; font-weight: 700; }

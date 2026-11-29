@@ -138,7 +138,7 @@ async function markPaid(order, paymentId, via) {
 // ---------- public API ----------
 app.get('/api/config', (_req, res) => res.json(publicConfig()));
 
-const EVENT_TYPES = new Set(['page_view', 'view_content', 'video_play', 'add_to_cart', 'checkout_start',
+const EVENT_TYPES = new Set(['home_product_click', 'page_view', 'view_content', 'video_play', 'add_to_cart', 'checkout_start',
   'payment_initiated', 'payment_failed', 'payment_cancelled', 'cod_switch', 'whatsapp_click', 'cod_nudge_shown', 'cod_nudge_to_online', 'cod_upgrade_shown', 'cod_upgrade_click', 'cod_upgrade_paid']);
 
 app.post('/api/track', rateLimit('track', 120, 60_000), async (req, res) => {
@@ -206,6 +206,7 @@ app.post('/api/orders', rateLimit('orders', 8, 10 * 60_000), async (req, res) =>
     const bundle = bundleById(b.bundleId);
     const payMethod = b.payMethod === 'cod' ? 'cod' : 'prepaid';
     if (!bundle) return res.status(400).json({ error: 'Please choose a pack.' });
+    if (bundle.soon) return res.status(400).json({ error: 'This product is launching soon. Please check back later.' });
     if (payMethod === 'cod' && !config.codEnabled) return res.status(400).json({ error: 'Cash on Delivery is not available right now.' });
     const c = b.customer || {};
     const customer = {
@@ -589,19 +590,25 @@ app.get('/api/admin/orders.csv', async (_req, res) => {
 app.use(express.static(path.join(ROOT, 'public'), { maxAge: config.isProd ? '7d' : 0, setHeaders: (res, p) => { if (p.endsWith('.html')) res.setHeader('Cache-Control', 'no-cache'); } }));
 // Local server: page routes (on Vercel these are served directly from public/ – see vercel.json)
 const STORE_FILE = path.join(ROOT, 'public/store.html');
-app.get(['/', '/store'], (req, res) => {
-  try {
-    return res.type('html').set('Cache-Control', 'public, max-age=0, s-maxage=300').send(fs.readFileSync(STORE_FILE, 'utf8'));
-  } catch { /* file not bundled with the function – fall through to redirect */ }
-  // On Vercel the page lives on the CDN at /store – keep the ad tracking parameters
-  const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-  res.redirect(302, '/store' + q);
-});
+const HOME_FILE = path.join(ROOT, 'public/home.html');
+// "/" is the home page, but ad traffic (fbclid / utm_*) still lands on the belt page so running ads keep converting
+const isAdVisit = (q) => 'fbclid' in q || Object.keys(q).some((k) => k.startsWith('utm_'));
+function servePage(file, fallback) {
+  return (req, res) => {
+    try { return res.type('html').set('Cache-Control', 'public, max-age=0, s-maxage=300').send(fs.readFileSync(file, 'utf8')); } catch { /* not bundled with the function: redirect to the CDN copy */ }
+    const q = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    res.redirect(302, fallback + q);
+  };
+}
+const sendStore = servePage(STORE_FILE, '/store'); const sendHome = servePage(HOME_FILE, '/home');
+app.get('/store', sendStore);
+app.get('/', (req, res, next) => (isAdVisit(req.query) ? sendStore(req, res, next) : sendHome(req, res, next)));
+app.get('/home', sendHome);
 app.get(['/policies', '/review', '/product'], (req, res) => res.sendFile(path.join(ROOT, `public${req.path}.html`)));
 // extra product pages: /p/<slug> → the shared product template (on Vercel public/*.html is served by the CDN)
 const PRODUCT_SLUGS = new Set(['jewellery-cleaner', 'bike-phone-holder']);
 app.get('/p/:slug', (req, res) => (PRODUCT_SLUGS.has(req.params.slug) ? res.redirect(302, `/product?p=${req.params.slug}`) : res.redirect(302, '/store')));
-app.get('/p', (_req, res) => res.redirect(302, '/store'));
+app.get('/p', (_req, res) => res.redirect(302, '/'));
 // pretty link /pay/MK1004 → the static pay page (on Vercel, public/*.html is served by the CDN, not this function)
 app.get('/pay/:orderNo', (req, res) => res.redirect(302, `/pay?o=${encodeURIComponent(clean(req.params.orderNo, 20).toUpperCase())}`));
 app.use((req, res) => (req.path.startsWith('/api/') ? res.status(404).json({ error: 'Not found' }) : res.redirect(302, '/')));
