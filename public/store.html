@@ -385,6 +385,16 @@
     <p class="secure-note"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg> Secured by Razorpay · <span data-repl>7</span>-day replacement · Free delivery</p>
   </form>
 
+  <div class="otp" id="otp" hidden>
+    <p>We sent a 4-digit code by SMS to <b id="otp-phone"></b>. Enter it to place your Cash on Delivery order.</p>
+    <input id="otp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="••••" aria-label="4-digit code">
+    <p class="form-error" id="otp-error" role="alert" hidden></p>
+    <button class="btn btn-buy btn-block btn-xl" id="otp-ok" type="button">Verify &amp; place order</button>
+    <button class="btn btn-ghost btn-block" id="otp-resend" type="button" disabled>Resend code</button>
+    <button class="btn btn-ghost btn-block" id="otp-back" type="button">Change number</button>
+    <p class="tiny muted center" id="otp-mock" hidden></p>
+  </div>
+
   <div class="pay-retry" id="pay-retry" hidden>
     <div class="retry-icon"><svg class="ic" aria-hidden="true"><use href="#i-alert"/></svg></div>
     <h3>Payment not completed</h3>

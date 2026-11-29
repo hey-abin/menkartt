@@ -8,6 +8,7 @@ import { db, initDb } from './src/db.js';
 import { razorpayEnabled, createRazorpayOrder, verifyPaymentSignature, verifyWebhookSignature } from './src/razorpay.js';
 import { login, logout, requireAdmin, isAdmin } from './src/auth.js';
 import { sendOrderAlert, istDayStart, alertsEnabled } from './src/notify.js';
+import { otpEnabled, sendOtp, verifyOtp, tokenValid, skipAllowed } from './src/otp.js';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -200,6 +201,23 @@ async function supersedeUnpaid(phone, keepOrderNo) {
   }
 }
 
+// ---------- phone OTP (Cash on Delivery only) ----------
+app.post('/api/otp/send', rateLimit('otpsend', 10, 10 * 60_000), async (req, res) => {
+  const phone = normPhone(req.body?.phone);
+  if (!otpEnabled()) return res.json({ skip: true });
+  if (!isPhone(phone)) return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+  const r = await sendOtp(phone);
+  if (r.error) return res.status(429).json({ error: r.error });
+  res.json(r);
+});
+app.post('/api/otp/verify', rateLimit('otpverify', 20, 10 * 60_000), async (req, res) => {
+  const phone = normPhone(req.body?.phone);
+  if (!isPhone(phone)) return res.status(400).json({ error: 'Please enter a valid 10-digit mobile number.' });
+  const r = await verifyOtp(phone, req.body?.code);
+  if (r.error) return res.status(400).json({ error: r.error });
+  res.json({ ok: true, token: r.token });
+});
+
 app.post('/api/orders', rateLimit('orders', 8, 10 * 60_000), async (req, res) => {
   try {
     const b = req.body || {};
@@ -224,6 +242,13 @@ app.post('/api/orders', rateLimit('orders', 8, 10 * 60_000), async (req, res) =>
     if (!isPin(customer.pincode)) errs.push('pincode');
     if (errs.length) return res.status(400).json({ error: 'Please check: ' + errs.join(', '), fields: errs });
 
+    // COD needs a verified phone (OTP). If the SMS provider is down we let the order through, flagged "not verified".
+    let phoneNote = '';
+    if (payMethod === 'cod' && otpEnabled()) {
+      if (tokenValid(customer.phone, b.otpToken)) phoneNote = ' · phone verified by OTP';
+      else if (await skipAllowed(customer.phone)) phoneNote = ' · ⚠ phone NOT verified (SMS could not be sent)';
+      else return res.status(400).json({ error: 'Please verify your mobile number with the code we send by SMS.', needOtp: true });
+    }
     const attr = attributionFrom(b.attribution);
     const now = new Date();
     if (payMethod === 'cod') {
@@ -250,7 +275,7 @@ app.post('/api/orders', rateLimit('orders', 8, 10 * 60_000), async (req, res) =>
       paymentStatus: payMethod === 'cod' ? 'cod' : 'awaiting',
       status: payMethod === 'cod' ? 'new' : 'pending_payment',
       customer, src: attr.src, isAd: attr.isAd, campaign: attr.campaign,
-      history: [{ ts: now, msg: `Order placed – ${payMethod === 'cod' ? 'Cash on Delivery' : 'Online payment'} ₹${amount}` }],
+      history: [{ ts: now, msg: `Order placed – ${payMethod === 'cod' ? 'Cash on Delivery' : 'Online payment'} ₹${amount}${phoneNote}` }],
     };
 
     if (payMethod === 'prepaid') {
@@ -379,10 +404,16 @@ app.post('/api/orders/:orderNo/switch-cod', rateLimit('switch', 10, 10 * 60_000)
     return res.status(400).json({ error: 'Cannot switch this order' });
   }
   const bundle = bundleById(order.bundleId);
+  let phoneNote = '';
+  if (otpEnabled()) {
+    if (tokenValid(order.customer?.phone, req.body?.otpToken)) phoneNote = ' · phone verified by OTP';
+    else if (await skipAllowed(order.customer?.phone)) phoneNote = ' · ⚠ phone NOT verified (SMS could not be sent)';
+    else return res.status(400).json({ error: 'Please verify your mobile number with the code we send by SMS.', needOtp: true });
+  }
   const now = new Date();
   await db.updateOne('orders', { _id: order._id }, {
     payMethod: 'cod', amount: bundle.cod, paymentStatus: 'cod', status: 'new', updatedAt: now,
-    history: [...(order.history || []), { ts: now, msg: `Switched to Cash on Delivery ₹${bundle.cod}` }],
+    history: [...(order.history || []), { ts: now, msg: `Switched to Cash on Delivery ₹${bundle.cod}${phoneNote}` }],
   });
   if (order.cid) await db.updateOne('checkouts', { _id: order.cid }, { status: 'converted', orderNo: order.orderNo, updatedAt: now });
   await db.insertOne('events', { _id: id(), vid: order.vid, type: 'purchase', ts: now, src: order.src, data: { orderNo: order.orderNo, amount: bundle.cod, payMethod: 'cod' } });

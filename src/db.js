@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
 
-const COLLECTIONS = ['visitors', 'events', 'checkouts', 'orders', 'reviews', 'counters'];
+const COLLECTIONS = ['visitors', 'events', 'checkouts', 'orders', 'reviews', 'counters', 'otps'];
 
 let impl;
 

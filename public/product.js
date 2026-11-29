@@ -40,7 +40,7 @@ function track(type, data = {}, once = false) {
 const api = async (url, body) => {
   const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Please try again.'), { fields: j.fields });
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Something went wrong. Please try again.'), { fields: j.fields, needOtp: j.needOtp });
   return j;
 };
 
@@ -204,8 +204,8 @@ function initGallery() {
 // ---------- checkout sheet ----------
 const sheet = $('#sheet'); const backdrop = $('#sheet-backdrop'); const form = $('#checkout');
 function showPanel(which) {
-  form.hidden = which !== 'form'; $('#pay-retry').hidden = which !== 'retry'; $('#thanks').hidden = which !== 'thanks';
-  $('#sheet-title').textContent = which === 'thanks' ? 'Thank you!' : which === 'retry' ? 'Almost done' : 'Complete your order';
+  form.hidden = which !== 'form'; $('#pay-retry').hidden = which !== 'retry'; $('#thanks').hidden = which !== 'thanks'; $('#otp').hidden = which !== 'otp';
+  $('#sheet-title').textContent = which === 'thanks' ? 'Thank you!' : which === 'retry' ? 'Almost done' : which === 'otp' ? 'Verify your number' : 'Complete your order';
 }
 function openSheet(src) {
   track('add_to_cart', { bundle: bundle.id, from: src });
@@ -278,6 +278,40 @@ function validate() {
   if (v.area.length < 3) bad.push('area');
   return { v, bad };
 }
+
+// ---------- phone OTP for Cash on Delivery (SMS code; token proves the phone for 30 min) ----------
+let otpToken = ''; let otpPhone = '';
+const otpVerified = (phone) => !cfg.otpCod || (otpToken && otpPhone === phone);
+let otpTimer;
+function runOtp(phone) {
+  return new Promise(async (resolve, reject) => {
+    const err = (m) => { $('#otp-error').textContent = m || ''; $('#otp-error').hidden = !m; };
+    const cool = () => {
+      clearInterval(otpTimer); let n = 30; const b = $('#otp-resend'); b.disabled = true; b.textContent = `Resend code (${n}s)`;
+      otpTimer = setInterval(() => { n -= 1; if (n <= 0) { clearInterval(otpTimer); b.disabled = false; b.textContent = 'Resend code'; } else b.textContent = `Resend code (${n}s)`; }, 1000);
+    };
+    const send = async () => {
+      err(''); const r = await api('/api/otp/send', { phone });
+      if (r.skip) { clearInterval(otpTimer); resolve(''); return false; }   // SMS not available → server allows a flagged order
+      if (r.mockCode) { $('#otp-mock').hidden = false; $('#otp-mock').textContent = `Test mode: code is ${r.mockCode}`; }
+      cool(); return true;
+    };
+    try { if (!(await send())) return; } catch (e) { showError(e.message); return reject(e); }
+    $('#otp-phone').textContent = '+91 ' + phone; $('#otp-code').value = ''; showPanel('otp'); $('#otp-code').focus();
+    const done = (fn, v) => { clearInterval(otpTimer); ['otp-ok', 'otp-resend', 'otp-back'].forEach((id) => { const el = $('#' + id); el.onclick = null; }); fn(v); };
+    $('#otp-ok').onclick = async () => {
+      const btn = $('#otp-ok'); const code = $('#otp-code').value.replace(/\D/g, '');
+      if (code.length !== 4) return err('Please enter the 4-digit code.');
+      btn.disabled = true; err('');
+      try { const r = await api('/api/otp/verify', { phone, code }); otpToken = r.token; otpPhone = phone; track('otp_verified', {}, true); done(resolve, r.token); }
+      catch (e) { err(e.message); } finally { btn.disabled = false; }
+    };
+    $('#otp-resend').onclick = async () => { try { await send(); } catch (e) { err(e.message); } };
+    $('#otp-back').onclick = () => { showPanel('form'); done(reject, new Error('cancelled')); };
+    $('#otp-code').oninput = (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); if (e.target.value.length === 4) $('#otp-ok').click(); };
+  });
+}
+
 function showError(msg, fields = []) {
   const box = $('#form-error'); box.textContent = msg; box.hidden = !msg;
   fields.forEach((f) => form[f]?.classList.add('bad'));
@@ -294,12 +328,14 @@ form.addEventListener('submit', async (e) => {
   }
   const btn = $('#place-btn'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Please wait…';
   try {
-    const res = await api('/api/orders', { cid, vid, bundleId: bundle.id, payMethod, customer: v, attribution });
+    if (payMethod === 'cod' && !otpVerified(v.phone)) { try { await runOtp(v.phone); } catch { return; } showPanel('form'); }
+    const res = await api('/api/orders', { cid, vid, bundleId: bundle.id, payMethod, customer: v, attribution, otpToken: otpPhone === v.phone ? otpToken : '' });
     currentOrder = { ...res, customer: v, bundle };
     if (res.payMethod === 'cod') return orderDone();
     pixel('track', 'AddPaymentInfo', { value: res.amount, currency: 'INR' });
     openPayment();
   } catch (err) {
+    if (err.needOtp) { otpToken = ''; }
     showError(err.message, err.fields || []);
   } finally { btn.disabled = false; btn.textContent = label; }
 });
@@ -378,7 +414,9 @@ $('#retry-pay').addEventListener('click', openPayment);
 $('#switch-cod').addEventListener('click', async (e) => {
   e.target.disabled = true;
   try {
-    const r = await api(`/api/orders/${currentOrder.orderNo}/switch-cod`, { vid });
+    const ph = currentOrder.customer?.phone;
+    if (ph && !otpVerified(ph)) { try { await runOtp(ph); } catch { return; } showPanel('retry'); }
+    const r = await api(`/api/orders/${currentOrder.orderNo}/switch-cod`, { vid, otpToken: otpPhone === ph ? otpToken : '' });
     Object.assign(currentOrder, r); track('cod_switch', { orderNo: r.orderNo }); orderDone();
   } catch (err) { alert(err.message); } finally { e.target.disabled = false; }
 });

@@ -52,6 +52,13 @@ export const config = {
 
   // Offers. Prices are in rupees and are ALWAYS taken from here on the server (never from the browser).
   codEnabled: env('COD_ENABLED', 'true') === 'true',
+  // SMS OTP for Cash on Delivery orders (Fast2SMS Quick SMS route, no DLT needed, about ₹7 per SMS).
+  // Turns on by itself when FAST2SMS_API_KEY is set. Set OTP_COD=false to switch it off. Locally (no key) a test mode prints the code in the console.
+  fast2smsKey: env('FAST2SMS_API_KEY'),
+  otpCod: (Boolean(env('FAST2SMS_API_KEY')) || (!isProd && env('OTP_MOCK', 'true') === 'true')) && env('OTP_COD', 'true') !== 'false',
+  otpDailyCap: Number(env('OTP_DAILY_CAP', 40)),          // max SMS per day (keeps the bill bounded)
+  otpFailOpen: env('OTP_FAIL_OPEN', 'true') === 'true',    // SMS failing (e.g. balance over) → allow the order, flagged "not verified"
+
   // `cod` = regular price (paid with Cash on Delivery). `prepaid` = price after the ₹50 online-payment offer.
   bundles: [
     { id: 'single', title: '1 Belt', subtitle: 'For you', qty: 1, prepaid: 399, cod: 449 },
@@ -80,6 +87,7 @@ export function publicConfig() {
     productName: c.productName,
     productSubtitle: c.productSubtitle,
     codEnabled: c.codEnabled,
+    otpCod: c.otpCod,
     razorpayKeyId: c.razorpayKeyId || null,
     paymentMock: c.paymentMock && !c.razorpayKeyId,
     metaPixelId: c.metaPixelId || null,
